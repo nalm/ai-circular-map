@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 순환 구조의 계층 지도</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#FCFCFB; --ink:#0B0B0B; --ink2:#52514E; --ink3:#898781;
+  --line:rgba(11,11,11,0.10); --line2:rgba(11,11,11,0.22); --card:#FFFFFF;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;
+  font-size:14px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1300px;margin:0 auto;padding:28px 20px 56px}
+h1{font-size:22px;font-weight:600;margin:0 0 6px;letter-spacing:-0.015em}
+.sub{color:var(--ink2);font-size:13px;margin:0 0 22px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:0 0 18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat .lb{font-size:11px;color:var(--ink3);letter-spacing:0.02em;margin-bottom:3px}
+.stat .vl{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-0.01em}
+.stat .un{font-size:12px;font-weight:400;color:var(--ink2);margin-left:2px}
+.stat .dl{font-size:11px;color:var(--ink3);margin-top:2px;line-height:1.5}
+.stat.hl{background:#EFF6FC;border-color:#B9D5EC}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.grp{display:flex;flex-direction:column;gap:7px}
+.grp>.gl{font-size:11px;color:var(--ink3);letter-spacing:0.03em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line2);background:transparent;color:var(--ink2);border-radius:999px;
+  padding:4px 11px;font-size:12px;cursor:pointer;font-family:inherit;transition:.12s;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--ink3);color:var(--ink)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip .sw{width:15px;height:0;border-top-width:2.5px;border-top-style:solid;display:inline-block}
+.chip.on .sw{border-top-color:#fff !important}
+.stage{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+svg{display:block;width:100%;height:auto}
+.gn{font-size:14px;font-weight:600;fill:var(--ink)}
+.gs{font-size:10.5px;fill:var(--ink3)}
+.gt{font-size:10px;fill:var(--ink3);letter-spacing:0.05em}
+.fl{font-size:10.5px;fill:var(--ink2);paint-order:stroke;stroke:#FFFFFF;stroke-width:3.5px;stroke-linejoin:round}
+.gb{fill:#FFFFFF;stroke:var(--line2);stroke-width:1}
+.gbc{fill:#FBFAF7;stroke:var(--ink);stroke-width:1.4}
+.gbr{fill:none;stroke:var(--ink3);stroke-width:1;stroke-dasharray:5 4}
+.node{cursor:pointer}
+.node:hover .gb,.node:hover .gbc{stroke:var(--ink);stroke-width:2}
+.node.act .gb,.node.act .gbc{fill:var(--ink);stroke:var(--ink)}
+.node.act .gn{fill:#fff}
+.node.act .gs,.node.act .gt{fill:rgba(255,255,255,.66)}
+.ring{fill:none;stroke:#0B0B0B;stroke-opacity:.05;stroke-width:1.5;stroke-dasharray:6 6}
+.rl2{font-size:10px;fill:var(--ink3);letter-spacing:0.1em}
+.ed{fill:none;stroke-linecap:round;transition:opacity .15s}
+.hit{fill:none;stroke:transparent;stroke-width:16;cursor:pointer}
+.dim{opacity:.07 !important}
+.tip{position:absolute;pointer-events:none;opacity:0;transition:opacity .1s;z-index:5;
+  background:var(--ink);color:#fff;border-radius:8px;padding:9px 11px;max-width:320px;
+  font-size:12px;line-height:1.55;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.tip .th{font-weight:600;margin-bottom:2px}
+.tip .td{color:rgba(255,255,255,.62);font-size:11px}
+.tip .tm{color:rgba(255,255,255,.8);font-size:11px;margin-top:5px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;font-size:12px;color:var(--ink2)}
+.legend .li{display:flex;align-items:center;gap:7px}
+.legend .ln{width:24px;height:0;border-top-width:2.5px;border-top-style:solid}
+.det{margin-top:18px}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.dcard h3{font-size:17px;font-weight:600;margin:0 0 2px;letter-spacing:-0.01em}
+.dcard .dsub{font-size:12px;color:var(--ink3);margin:0 0 12px}
+.dcard .drole{font-size:14px;margin:0 0 16px;color:var(--ink)}
+.dcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.dsec h4{font-size:11px;color:var(--ink3);letter-spacing:0.04em;margin:0 0 8px;font-weight:500}
+.fr{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:12.5px}
+.fr .fk{flex:1;color:var(--ink2);min-width:0}
+.fr .fv{font-weight:500;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wk{font-size:12.5px;color:var(--ink2);line-height:1.7;border-left:2px solid #D93B3A;padding-left:12px;
+  border-radius:0}
+.flows{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.fitem{display:flex;gap:9px;padding:6px 0;font-size:12.5px;align-items:flex-start}
+.fitem .bar{width:3px;border-radius:2px;flex:none;margin-top:5px;height:15px}
+.fitem .ft{flex:1}
+.fitem .fa{font-variant-numeric:tabular-nums;color:var(--ink2);white-space:nowrap}
+.fitem .fn{color:var(--ink3);font-size:11.5px;line-height:1.5;margin-top:1px}
+.hint{font-size:12px;color:var(--ink3);margin-top:10px}
+.warn{margin-top:14px;background:#EFF6FC;border:1px solid #B9D5EC;border-radius:12px;padding:14px 16px;
+  font-size:13px;color:#1A4870;line-height:1.75}
+.warn b{font-weight:600}
+.note{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3);line-height:1.75}
+.note b{color:var(--ink2);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AI 순환 구조의 계층 지도</h1>
+  <p class="sub">개별 기업이 아니라 역할 계층으로 본 큰 그림 · 안쪽 네 계층이 닫힌 순환 고리를 이루고, 바깥 다섯 계층이 이를 받치거나 감시한다 · 2026년 7월 29일 기준 · 단위 억 달러</p>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="panel">
+    <div class="row">
+      <div class="grp">
+        <span class="gl">흐름 유형</span>
+        <div class="chips" id="fk"></div>
+      </div>
+      <div class="grp">
+        <span class="gl">보기</span>
+        <div class="chips" id="fv"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="tip" id="tip"></div>
+    <svg id="viz" viewBox="0 0 1240 812" role="img" aria-label="AI 산업의 역할 계층 9개와 그 사이 자금·계약 흐름을 나타낸 구조 지도"></svg>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="warn" id="warn"></div>
+
+  <div class="det" id="det"></div>
+
+  <div class="note">
+    <b>읽는 법</b> — 점선 원 안쪽 네 계층(칩·AI 랩·하이퍼스케일러·네오클라우드)이 순환 고리입니다. 이들 사이에서는 자본이 나가고 구매 약정이 되돌아옵니다. 원 밖 다섯 계층은 고리에 실물·자본을 공급하거나(메모리, 자본 시장, 데이터센터), 고리 밖에서 현금을 넣거나(최종 수요, 빅테크 본업), 고리를 감시합니다(규제). 계층 상자를 클릭하면 소속 기업·핵심 수치·구조적 취약점이 아래에 표시됩니다.<br>
+    <b>선 굵기</b> — 금액에 선형 비례합니다(상한 있음). 금액이 공개되지 않은 흐름은 파선으로 표시하고 굵기에 반영하지 않았습니다.<br>
+    <b>기간이 다릅니다</b> — 고리 내부 금액은 5~10년에 걸친 다년 약정의 누적이고, 최종 수요는 연 매출입니다. 두 값의 배수는 규모 감각을 위한 것이며 같은 기간의 수지가 아닙니다.<br>
+    <b>출처</b> — SEC 공시(엔비디아 10-K, 코어위브 S-1·분기 공시, 마이크로소프트 연차보고서, 오라클 FY2026 실적, 메타 10-K), FTC 2025 AI Partnerships 6(b) 보고서, 영국 CMA 결정문, 영란은행 금융안정보고서, IMF·BIS 보고서, 각사 공식 발표, Reuters·AP·WSJ·블룸버그·CNBC 보도, SK하이닉스 FY2025 실적 공시.
+  </div>
+</div>
+<script>
+const G={
+chips:{n:'칩 · 하드웨어',s:'엔비디아 · AMD · 브로드컴',x:620,y:245,w:215,h:78,core:1,
+ role:'GPU·가속기를 공급하는 동시에 고객사의 지분 투자자이자 부채 보증인 역할을 겸한다. 단순 벤더에서 생태계 금융 제공자로 진화한 계층.',
+ f:[['엔비디아 FY2026 연매출','2,159억 달러 (+65%)'],['최대 고객 비중','FY2022 10% → FY2026 약 24%'],['상위 4개 직접고객','매출의 절반 이상'],['공급 관련 약정','Q1 FY2027 1,190억 달러'],['5년물 CDS','35bp → 82bp (2025.11 → 2026.7)']],
+ w2:'매출이 소수 하이퍼스케일러와 AI 랩에 집중돼 있다. 보증·융자로 대차대조표 밖에 위험이 누적되며, 고객이 유기적 수익을 내지 못하면 미수금과 약정이 손실로 전환된다. 반면 S&P는 2026년 6월 AA로 상향했다.'},
+
+labs:{n:'AI 랩',s:'오픈AI · 앤트로픽 (xAI · 미스트랄)',x:925,y:430,w:200,h:78,core:1,
+ role:'자본을 흡수하고 모델을 공급하는 순환 고리의 중심 노드. 모든 계층이 이곳을 향하거나 이곳에서 나온다.',
+ f:[['오픈AI 매출 런레이트','약 250억 달러 (2026.2)'],['오픈AI 2026 손실 전망','비-GAAP 140억 ~ GAAP 330억'],['앤트로픽 매출 런레이트','약 300억 달러'],['앤트로픽 매출 구성','약 85%가 기업·개발자 고객'],['지출 약정 합계','7,919억 달러 이상 (공개분)']],
+ w2:'지출 약정이 연 매출의 수십 배다. 자체 현금흐름 없이 공급업체가 지원한 벤더 파이낸싱으로 구매를 지속하는 구조여서, ASC 606상 대가의 회수 가능성(collectibility) 쟁점이 발생한다.'},
+
+hyper:{n:'하이퍼스케일러',s:'마이크로소프트 · 아마존 · 구글 · 메타',x:330,y:430,w:215,h:78,core:1,
+ role:'투자자와 클라우드 공급자와 모델 유통자를 동시에 겸한다. FTC가 지목한 "equity + revenue-share + cloud commitments" 삼중 결합이 이 계층에서 일어난다.',
+ f:[['2026 빅4 합산 자본지출','약 7,250억 달러 (+77%)'],['2025 채권 발행','약 1,210억 달러 (5년 평균의 4배)'],['미국 IG 순발행 중 AI 관련','약 30%'],['AI 랩 자본 투입','840억 달러'],['AI 랩으로부터 회수 약정','4,800억 달러']],
+ w2:'자본지출이 잉여현금흐름을 초과해 부채 시장 의존이 시작됐다. GPU 감가상각 내용연수 가정이 최대 쟁점 — 메타는 5.5년으로 연장해 순이익에 29억 달러 완충을 만들고, 아마존은 일부 서버를 6→5년으로 단축해 9개월간 6.77억 달러 추가 비용을 인식했다.'},
+
+neo:{n:'네오클라우드 · 인프라 사업자',s:'코어위브 · 네비우스 · 람다 · 오라클',x:620,y:615,w:235,h:78,core:1,
+ role:'하이퍼스케일러의 자본지출(Capex)을 운영지출(Opex)로 전환해주는 재무적 완충 지대. 부채로 GPU를 사서 시간당 임대한다.',
+ f:[['코어위브 백로그','994억 달러'],['코어위브 총부채','249억 달러 · 평균 금리 약 11%'],['오라클 RPO','6,380억 달러 (1년 전 1,380억)'],['오라클 잉여현금흐름','−237억 달러 · S&P BBB−'],['H100 시간당 임대가','$4.25 → 현물 $1.99']],
+ w2:'금리·임대료 스프레드에 기반한 차입 경영이다. 부채는 그대로인데 담보물인 GPU의 가치와 창출 현금흐름이 급락하면 리파이낸싱 절벽에 직면한다. 시장조사기관은 향후 18~24개월 내 독립 생존 기업이 5~7개에 불과할 것으로 본다.'},
+
+mem:{n:'메모리 · 부품',s:'SK하이닉스 · 삼성전자',x:150,y:168,w:190,h:62,core:0,
+ role:'HBM을 공급하는 실물 병목. 순환 고리에 물리적 한계를 부여하는 동시에 그 수요에 실적이 연동된다.',
+ f:[['SK하이닉스 FY2025 매출','97.1조 원'],['SK하이닉스 영업이익','47.2조 원 (이익률 49%)'],['HBM 점유율','SK하이닉스 57~62%'],['양사 합산 세계 HBM','약 80%'],['코스피 비중','두 회사가 절반 이상']],
+ w2:'실적은 실재하지만 그 수요의 상당 부분이 대규모 적자 기업의 다년 약정에 연동돼 있다. 코스피-나스닥100 60일 상관계수가 0.46~0.50으로 2021년 이후 최고여서, 한국 시장이 글로벌 AI 트레이드의 조기 경보 지표가 됐다.'},
+
+cap:{n:'자본 시장',s:'사모신용 · 채권시장 · 소프트뱅크',x:620,y:745,w:320,h:62,core:0,
+ role:'순환 고리에 외부 유동성을 공급한다. 담보는 GPU 실물과 하이퍼스케일러와 맺은 다년 확정 매출 계약(take-or-pay).',
+ f:[['2025 데이터센터 부채 발행','1,820억 달러 (거의 2배)'],['코어위브 DDTL 4.0','85억 달러 · 무디스 A3'],['메타 하이페리온 SPV','약 270억 달러 (Blue Owl)'],['오픈AI 2026.3 라운드','1,220억 달러 · 포스트머니 8,520억'],['증권화 전망','2026~27년 연 300~400억 달러']],
+ w2:'GPU 수명 약 7년 vs 건물 20~30년의 만기 불일치 리스크가 있다. 담보 가치가 하락하면 자산유동화 구조 전체가 흔들린다. 폴 케드로스키는 하이페리온을 "speculative finance"로 규정하며 자본쿠션이 8~10%에 불과함을 지적했다.'},
+
+dc:{n:'데이터센터 · 전력 개발',s:'SB에너지 · 스타게이트 JV · 부외 SPV',x:1115,y:600,w:195,h:68,core:0,
+ role:'물리적 부지와 전력을 확보한다. 부채를 모회사 대차대조표 밖에 두는 구조가 이 계층에서 만들어진다.',
+ f:[['오하이오 데이터센터','10GW · 약 5,000억 달러'],['스타게이트 JV','4년 5,000억 달러 · 10GW'],['2026.4 기준 진행','약 7GW 계획·건설 중'],['오라클 데이터센터 SPV','약 130억 달러 (Blue Owl·JPM)']],
+ w2:'전력 제약과 건설 지연이 상시 위험이다. 무엇보다 칩 제조사가 이 부채를 보증하는 역전 구조가 나타났다 — 고객이 칩을 사기 위해 칩 제조사의 금융 보증을 받는 상황이다.'},
+
+demand:{n:'최종 수요',s:'기업 API · 개인 구독',x:1115,y:235,w:190,h:68,core:0,
+ role:'순환 고리 외부에서 들어오는 유일한 실제 현금. 이 계층의 크기가 버블 명제의 판정 기준이다.',
+ f:[['ChatGPT 주간 이용자','약 9억 명 (2026.2)'],['유료 구독','약 5,000만'],['API 처리량','분당 60억 토큰 이상'],['AI 랩 합산 연 매출','약 550억 달러']],
+ w2:'이것이 약정 스케줄을 따라잡으면 "정상적 벤더 파이낸싱"론이 강화되고, 따라잡지 못하면 순환 고리가 조여진다. 모닝스타 등은 에이전틱 AI·물리적 AI가 실제 수요를 견인한다고 보고, 반대편은 기업끼리 장부를 부풀린 "수요의 환상"이라고 본다.'},
+
+biz:{n:'빅테크 본업 매출',s:'광고 · 기존 클라우드 · 구독',x:112,y:430,w:150,h:62,core:0,
+ role:'순환 고리 밖에서 하이퍼스케일러가 자체적으로 벌어들이는 현금. 강세론의 가장 단단한 근거다.',
+ f:[['성격','AI 순환과 무관한 기존 사업'],['역할','자본지출을 부채 없이 충당'],['변곡점','2025년 내부현금이 필요투자를 초과 → 2026 상반기 외부 조달 급가속 (영란은행)']],
+ w2:'닷컴 시대 루슨트·노텔과 결정적으로 다른 지점이다. 다만 영란은행은 2026년 7월 보고서에서 내부 현금 조달 능력이 필요 투자를 넘어선 변곡점을 지났다고 지적했다.'},
+
+reg:{n:'규제 · 감독',s:'FTC · 영국 CMA · IMF · 영란은행 · BIS',x:620,y:72,w:450,h:54,core:0,
+ role:'봉쇄(foreclosure), 전환비용, 정보 비대칭, 시스템 리스크를 감시한다. 아직 위법 판정에는 이르지 못했다.',
+ f:[['FTC 6(b) 조사','2024.1 착수 · 3건, 총액 200억 이상'],['FTC 직원 보고서','2025.1 · circular spending 명시'],['CMA 판단','3건 모두 merger 요건 부정'],['국제기구','IMF·영란은행·BIS가 금융안정 이슈로 규정']],
+ w2:'비의결권 지분 + 장기 인프라 약정 + 플랫폼 유통의 조합이 기존 합병 규제를 구조적으로 우회한다. CMA는 MS/오픈AI에 대해 de facto control을 부정하면서도 "경쟁 우려가 전혀 없다는 뜻은 아니다"라고 명시했다.'}
+};
+
+const FT={
+ eq:{n:'자본 투입',c:'#6B5FD6'},
+ sp:{n:'구매 · 지출 약정',c:'#118A63'},
+ bs:{n:'보증 · 백스톱',c:'#D93B3A'},
+ db:{n:'부채 · 조달',c:'#C4571F'},
+ su:{n:'실물 공급',c:'#8A8880'},
+ dm:{n:'루프 외부 실수요 현금',c:'#2F7FC4'},
+ ov:{n:'감독 · 조사',c:'#898781'}
+};
+
+const F=[
+{f:'chips',t:'labs',k:'eq',a:1100,l:'자본 투입',bow:-40,nt:'엔비디아 1,000억 LOI(미체결, 실집행 300억) + 앤트로픽 100억. AMD는 주식 10% 워런트로 대체'},
+{f:'chips',t:'labs',k:'bs',a:6000,l:'부채 보증 · 칩 구매 융자',bow:-88,nt:'오하이오 2,500억 백스톱 + 칩 구매 융자 3,500억. 모두 협상 단계 언론 보도. 엔비디아 연매출의 2.8배가 단일 비상장 적자 고객에 집중'},
+{f:'labs',t:'chips',k:'sp',a:null,l:'칩 · 시스템 구매',bow:40,nt:'오픈AI 10GW, AMD 6GW, 앤트로픽 1GW. GW 단위로만 공개돼 달러 환산 불가'},
+{f:'hyper',t:'labs',k:'eq',a:840,l:'자본 투입',dir:[0,-1],bow:170,nt:'MS 180억, 아마존 630억, 구글 30억. MS 투자는 상당 부분이 현금이 아닌 Azure 크레딧'},
+{f:'labs',t:'hyper',k:'sp',a:4800,l:'클라우드 지출 약정 · 수익배분',dir:[0,1],bow:170,nt:'오픈AI→Azure 2,500억, 오픈AI→AWS 1,000억, 앤트로픽→AWS 1,000억, 앤트로픽→Azure 300억. 모델은 Bedrock·Vertex AI로 역유통'},
+{f:'labs',t:'neo',k:'sp',a:3119,l:'용량 계약',bow:-40,nt:'오픈AI→오라클 스타게이트 3,000억 + 코어위브 119억'},
+{f:'hyper',t:'neo',k:'sp',a:1222,l:'용량 임대 계약',bow:-40,nt:'MS 600억, 메타 622억(코어위브 352 + 네비우스 270). 자본지출 부담을 네오클라우드 부채 구조로 전가'},
+{f:'neo',t:'chips',k:'sp',a:null,l:'GPU 대량 구매',dir:[-1,0],bow:150,nt:'차입으로 조달한 자금으로 GPU 서버 대량 구매. 코어위브는 2024년 말까지 엔비디아에 약 3.2억 달러 지급'},
+{f:'chips',t:'neo',k:'eq',a:40,l:'지분 투자',dir:[1,0],bow:128,nt:'코어위브 20억 + 네비우스 20억. 엔비디아는 코어위브 S-1에 5% 초과 보유자로 공시'},
+{f:'chips',t:'neo',k:'bs',a:63,l:'미판매 용량 의무 매입',dir:[1,0],bow:186,nt:'2032.4.13까지 팔리지 않은 GPU 용량을 엔비디아가 매입(take-or-pay). 공급자가 자기 생태계의 수요를 스스로 보증하는 구조'},
+{f:'hyper',t:'chips',k:'sp',a:null,l:'자체 데이터센터용 칩 구매',bow:-40,nt:'2026년 빅4 합산 자본지출 약 7,250억 달러의 상당 부분'},
+{f:'mem',t:'chips',k:'su',a:null,l:'HBM 공급',bow:-24,nt:'삼성·SK하이닉스가 세계 HBM 약 80% 점유. HBM4에서도 양사 모두 베라 루빈용 공급사로 선정'},
+{f:'chips',t:'mem',k:'sp',a:null,l:'HBM 대금 · 시스템 판매',bow:24,nt:'엔비디아–SK그룹 5,000억+ 계획은 양방향 — 엔비디아가 HBM 수요자이면서 슈퍼컴퓨터 공급자'},
+{f:'cap',t:'neo',k:'db',a:249,l:'GPU 담보 대출 · 텀론',bow:0,nt:'코어위브 총부채 249억, 평균 금리 약 11%. FT는 월가가 엔비디아 칩 보유를 근거로 네오클라우드에 110억 달러 이상 대출했다고 보도'},
+{f:'cap',t:'hyper',k:'db',a:1210,l:'채권 · 부외 SPV',bow:-58,nt:'2025년 하이퍼스케일러 채권 발행 1,210억(과거 5년 평균의 4배 이상). 메타 300억 + 하이페리온 SPV 270억, 오라클 480억'},
+{f:'cap',t:'labs',k:'eq',a:1220,l:'지분 투자',bow:-58,nt:'2026.3 오픈AI 라운드 1,220억. 소프트뱅크 300억 포함, 포스트머니 8,520억'},
+{f:'dc',t:'neo',k:'su',a:null,l:'부지 · 전력',bow:-26,nt:'오하이오 10GW(800만 가구 전력량 상당). 전력 제약과 건설 지연이 상시 위험'},
+{f:'chips',t:'dc',k:'bs',a:2500,l:'데이터센터 부채 보증',dir:[1,-1],bow:200,nt:'SB에너지가 건설 중인 5,000억 규모 데이터센터를 오픈AI가 임대하기 위한 신용 보강. 칩 제조사가 데이터센터 개발 금융을 보증하는 역전 구조'},
+{f:'demand',t:'labs',k:'dm',a:550,l:'실제 매출',bow:-22,nt:'오픈AI 250억 + 앤트로픽 300억. 순환 고리 외부에서 AI 랩으로 들어오는 유일한 현금. 이 화살표의 굵기가 버블 논쟁의 핵심'},
+{f:'biz',t:'hyper',k:'dm',a:null,l:'본업 현금흐름',bow:0,nt:'광고·기존 클라우드·구독 매출. 순환과 무관한 자체 현금으로 자본지출을 충당한다는 것이 강세론의 가장 단단한 근거'},
+{f:'reg',t:'chips',k:'ov',a:null,l:'감독',bow:0,nt:'엔비디아 10-K의 고객 집중도 리스크 및 벤더 약정 공시'},
+{f:'reg',t:'labs',k:'ov',a:null,l:'조사',bow:0,nt:'FTC 6(b) 조사 대상. CMA는 관할·control 요건 부정'},
+{f:'reg',t:'hyper',k:'ov',a:null,l:'조사',bow:0,nt:'FTC 6(b) 조사 3건 모두 하이퍼스케일러가 당사자. 봉쇄·전환비용·정보 비대칭 지적'}
+];
+const CX=620,CY=430;
+const S={kinds:new Set(Object.keys(FT)),sel:null,lab:true};
+const NS='http://www.w3.org/2000/svg';
+function el(t,a){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+const fm=v=>Math.round(v).toLocaleString('ko-KR');
+const $=i=>document.getElementById(i);
+const tip=$('tip'),stage=$('stage');
+
+function exit(g,tx,ty,pad){
+  const vx=tx-g.x,vy=ty-g.y,hw=g.w/2+pad,hh=g.h/2+pad;
+  const sx=vx===0?1e9:hw/Math.abs(vx),sy=vy===0?1e9:hh/Math.abs(vy);
+  const s=Math.min(sx,sy);
+  return {x:g.x+vx*s,y:g.y+vy*s};
+}
+F.forEach(e=>{
+  const a=G[e.f],b=G[e.t];
+  const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);
+  let nx,ny;
+  if(e.dir){const m=Math.hypot(e.dir[0],e.dir[1]);nx=e.dir[0]/m;ny=e.dir[1]/m;}
+  else{
+    nx=-dy/L;ny=dx/L;
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    if((CX-mx)*nx+(CY-my)*ny<0){nx=-nx;ny=-ny;}
+  }
+  const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+  const px=mx+nx*Math.abs(e.bow||0)*(e.dir?1:Math.sign(e.bow||1)),py=my+ny*Math.abs(e.bow||0)*(e.dir?1:Math.sign(e.bow||1));
+  const cx=e.bow?px:mx,cy2=e.bow?py:my;
+  const s=exit(a,cx,cy2,4),t=exit(b,cx,cy2,11);
+  e.d='M'+s.x.toFixed(1)+','+s.y.toFixed(1)+' Q'+cx.toFixed(1)+','+cy2.toFixed(1)+' '+t.x.toFixed(1)+','+t.y.toFixed(1);
+  e.lx=0.25*s.x+0.5*cx+0.25*t.x;e.ly=0.25*s.y+0.5*cy2+0.25*t.y;
+  e.w=e.a?Math.min(15,2+e.a/380):2.6;
+});
+
+const svg=$('viz');
+function render(){
+  svg.innerHTML='';
+  const df=el('defs',{});
+  Object.keys(FT).forEach(k=>{
+    const m=el('marker',{id:'m-'+k,viewBox:'0 0 10 10',refX:7.5,refY:5,markerWidth:5,markerHeight:5,orient:'auto'});
+    m.appendChild(el('path',{d:'M1.5 1L7.5 5L1.5 9',fill:'none',stroke:FT[k].c,'stroke-width':1.9,
+      'stroke-linecap':'round','stroke-linejoin':'round'}));
+    df.appendChild(m);
+  });
+  svg.appendChild(df);
+
+  svg.appendChild(el('ellipse',{cx:CX,cy:CY,rx:400,ry:268,class:'ring'}));
+  const rl=el('text',{x:CX,y:CY-283,'text-anchor':'middle',class:'rl2'});
+  rl.textContent='닫힌 순환 고리';svg.appendChild(rl);
+
+  const ge=el('g',{}),gl=el('g',{}),gn=el('g',{});
+  const shown=F.filter(e=>S.kinds.has(e.k));
+  const hi=e=>!S.sel||e.f===S.sel||e.t===S.sel;
+  const focus=shown.filter(hi);
+
+  shown.slice().sort((a,b)=>b.w-a.w).forEach(e=>{
+    const c=FT[e.k].c,on=hi(e);
+    const p=el('path',{d:e.d,class:'ed',stroke:c,'stroke-width':e.w,
+      'marker-end':'url(#m-'+e.k+')','stroke-opacity':e.k==='ov'?0.5:0.8});
+    if(!e.a)p.setAttribute('stroke-dasharray',e.k==='ov'?'4 5':'8 5');
+    if(!on)p.classList.add('dim');
+    ge.appendChild(p);
+    const h=el('path',{d:e.d,class:'hit'});
+    h.addEventListener('mousemove',ev=>{
+      const r=stage.getBoundingClientRect();
+      tip.innerHTML='<div class="th">'+G[e.f].n+' → '+G[e.t].n+'</div><div class="td">'+FT[e.k].n+' · '+
+        (e.a?fm(e.a)+'억 달러':'금액 미공개')+'</div><div class="tm">'+e.l+' — '+e.nt+'</div>';
+      let x=ev.clientX-r.left+14,y=ev.clientY-r.top+14;
+      if(x+330>r.width)x=ev.clientX-r.left-330;
+      if(y+140>r.height)y=ev.clientY-r.top-140;
+      tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px';tip.style.opacity=1;
+    });
+    h.addEventListener('mouseleave',()=>tip.style.opacity=0);
+    ge.appendChild(h);
+    if(S.lab&&on&&(focus.length<=10||e.a>=800)){
+      const t=el('text',{x:e.lx.toFixed(1),y:e.ly.toFixed(1),'text-anchor':'middle',
+        'dominant-baseline':'central',class:'fl'});
+      t.textContent=e.a?fm(e.a)+'억':e.l;
+      gl.appendChild(t);
+    }
+  });
+
+  Object.keys(G).forEach(k=>{
+    const g=G[k],act=S.sel===k;
+    const on=!S.sel||act||focus.some(e=>e.f===k||e.t===k);
+    const grp=el('g',{class:'node'+(act?' act':''),opacity:on?1:0.3});
+    grp.appendChild(el('rect',{x:g.x-g.w/2,y:g.y-g.h/2,width:g.w,height:g.h,rx:7,
+      class:k==='reg'?'gbr':(g.core?'gbc':'gb')}));
+    if(g.core){
+      const tg=el('text',{x:g.x,y:g.y-g.h/2+15,'text-anchor':'middle',class:'gt'});
+      tg.textContent='순환 고리';grp.appendChild(tg);
+    }
+    const n=el('text',{x:g.x,y:g.y+(g.core?4:-4),'text-anchor':'middle',class:'gn'});
+    n.textContent=g.n;grp.appendChild(n);
+    const s2=el('text',{x:g.x,y:g.y+(g.core?21:13),'text-anchor':'middle',class:'gs'});
+    s2.textContent=g.s;grp.appendChild(s2);
+    grp.addEventListener('click',()=>{S.sel=act?null:k;render();});
+    gn.appendChild(grp);
+  });
+
+  svg.appendChild(ge);svg.appendChild(gl);svg.appendChild(gn);
+
+  const core=['chips','labs','hyper','neo'];
+  const inLoop=focus.filter(e=>core.includes(e.f)&&core.includes(e.t)&&e.a).reduce((a,e)=>a+e.a,0);
+  const dem=focus.filter(e=>e.k==='dm'&&e.a).reduce((a,e)=>a+e.a,0);
+  const ext=focus.filter(e=>e.k==='db'||(e.k==='eq'&&!core.includes(e.f))).reduce((a,e)=>a+(e.a||0),0);
+  $('stats').innerHTML=
+    tile('순환 고리 내부 계약 금액',fm(inLoop),'억 달러','다년 약정 누적 · 금액 공개분만','')+
+    tile('루프 밖 실수요 유입',fm(dem),'억 달러','AI 랩 연 매출 (오픈AI 250 + 앤트로픽 300)','hl')+
+    tile('배수',dem?fm(inLoop/dem)+'배':'—','','내부 계약 ÷ 외부 실수요','')+
+    tile('외부 자본 유입',fm(ext),'억 달러','부채·사모신용·VC 지분','')+
+    tile('계층 · 흐름',Object.keys(G).length+' · '+shown.length,'개','9개 역할 계층, '+F.length+'개 흐름','');
+
+  $('legend').innerHTML=Object.keys(FT).map(k=>
+    '<span class="li"><span class="ln" style="border-top-color:'+FT[k].c+
+    (k==='ov'?';border-top-style:dashed':'')+'"></span>'+FT[k].n+'</span>').join('')+
+    '<span class="li"><span class="ln" style="border-top-color:var(--ink3);border-top-style:dashed"></span>파선 = 금액 미공개</span>'+
+    '<span class="li">선 굵기 = 금액</span>';
+
+  $('warn').innerHTML='<b>이 지도가 말하는 것</b> — 순환 고리 안쪽 네 계층 사이를 오가는 계약 금액이 '+
+    fm(inLoop)+'억 달러인데, 고리 밖에서 AI 랩으로 들어오는 실제 매출은 '+fm(dem)+
+    '억 달러입니다. 파란 화살표 하나만 얇습니다. 강세론과 회의론이 갈리는 지점은 정확히 이 화살표가 앞으로 얼마나 굵어지는지입니다. '+
+    '다만 하이퍼스케일러는 순환과 무관한 본업 현금흐름을 별도로 갖고 있고(왼쪽 파란 화살표), 이것이 1990년대 통신 벤더 파이낸싱 붕괴와 결정적으로 다른 지점입니다.';
+
+  detail();
+}
+function tile(l,v,u,d,c){return '<div class="stat '+c+'"><div class="lb">'+l+'</div><div class="vl">'+v+
+  '<span class="un">'+u+'</span></div><div class="dl">'+d+'</div></div>';}
+
+function detail(){
+  const d=$('det');
+  if(!S.sel){
+    const core=['chips','labs','hyper','neo'];
+    d.innerHTML='<div class="dcard"><h3>9개 역할 계층</h3><p class="dsub">계층 상자를 클릭하면 소속 기업, 핵심 수치, 구조적 취약점이 표시됩니다.</p>'+
+      '<div class="dcols">'+
+      ['순환 고리 (내부)','고리를 받치는 계층 (외부)'].map((h,i)=>
+      '<div class="dsec"><h4>'+h+'</h4>'+Object.keys(G).filter(k=>i===0?core.includes(k):!core.includes(k))
+      .map(k=>'<div class="fr"><span class="fk"><b style="font-weight:600;color:var(--ink)">'+G[k].n+
+        '</b><div class="fn">'+G[k].s+'</div></span></div>').join('')+'</div>').join('')+
+      '</div></div>';
+    return;
+  }
+  const g=G[S.sel];
+  const out=F.filter(e=>e.f===S.sel&&S.kinds.has(e.k));
+  const inn=F.filter(e=>e.t===S.sel&&S.kinds.has(e.k));
+  const li=e=>'<div class="fitem"><span class="bar" style="background:'+FT[e.k].c+'"></span><span class="ft">'+
+    (e.f===S.sel?'→ '+G[e.t].n:'← '+G[e.f].n)+' · '+e.l+'<div class="fn">'+e.nt+'</div></span>'+
+    '<span class="fa">'+(e.a?fm(e.a)+'억':'미공개')+'</span></div>';
+  d.innerHTML='<div class="dcard"><h3>'+g.n+'</h3><p class="dsub">'+g.s+
+    (g.core?' · 순환 고리 내부':' · 고리 외부')+'</p><p class="drole">'+g.role+'</p><div class="dcols">'+
+    '<div class="dsec"><h4>핵심 수치</h4>'+g.f.map(r=>'<div class="fr"><span class="fk">'+r[0]+
+      '</span><span class="fv">'+r[1]+'</span></div>').join('')+'</div>'+
+    '<div class="dsec"><h4>구조적 취약점</h4><div class="wk">'+g.w2+'</div></div></div>'+
+    '<div class="flows"><div class="dcols"><div class="dsec"><h4>이 계층에서 나가는 흐름 '+out.length+'건</h4>'+
+    (out.length?out.map(li).join(''):'<div class="hint">없음</div>')+'</div>'+
+    '<div class="dsec"><h4>이 계층으로 들어오는 흐름 '+inn.length+'건</h4>'+
+    (inn.length?inn.map(li).join(''):'<div class="hint">없음</div>')+'</div></div>'+
+    '<p class="hint">상자를 다시 클릭하면 전체 보기로 돌아갑니다.</p></div></div>';
+}
+
+Object.keys(FT).forEach(k=>{
+  const b=document.createElement('button');b.className='chip on';
+  b.innerHTML='<span class="sw" style="border-top-color:'+FT[k].c+'"></span>'+FT[k].n;
+  b.onclick=()=>{S.kinds.has(k)?S.kinds.delete(k):S.kinds.add(k);b.classList.toggle('on');render();};
+  $('fk').appendChild(b);
+});
+[['순환 고리만',()=>{S.kinds=new Set(['eq','sp','bs']);S.sel=null;syncK();}],
+ ['외부 유입 강조',()=>{S.kinds=new Set(['db','su','dm']);S.sel=null;syncK();}],
+ ['전체',()=>{S.kinds=new Set(Object.keys(FT));S.sel=null;syncK();}],
+ ['금액 라벨',()=>{S.lab=!S.lab;}]].forEach(([n,fn])=>{
+  const b=document.createElement('button');b.className='chip'+(n==='금액 라벨'?' on':'');b.textContent=n;
+  b.onclick=()=>{fn();if(n==='금액 라벨')b.classList.toggle('on');render();};
+  $('fv').appendChild(b);
+});
+function syncK(){[...$('fk').children].forEach((c,i)=>
+  c.classList.toggle('on',S.kinds.has(Object.keys(FT)[i])));}
+render();
+</script>
+</body>
+</html>
